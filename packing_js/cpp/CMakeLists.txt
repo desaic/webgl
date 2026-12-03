@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.16)
+project(Packing)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+if(MSVC)
+  set(CMAKE_CXX_FLAGS_RELEASE "/O2 /Oi /GL /DNDEBUG /MT")
+  set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /LTCG")
+else()
+  set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
+endif()
+
+add_subdirectory("../Math" "Math")
+add_subdirectory("../Mesh" "Mesh")
+include_directories("../Math/inc" "../Mesh/inc" "pocketfft" ".")
+
+file(GLOB CORE_SRC CONFIGURE_DEPENDS "*.cpp")
+list(REMOVE_ITEM CORE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/audit.cpp")
+add_library(pk_core STATIC ${CORE_SRC})
+target_include_directories(pk_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/pocketfft")
+target_link_libraries(pk_core Mesh MathLib)
+
+add_executable(pack main.cpp)
+target_link_libraries(pack pk_core)
+
+# debugging tool: contact and penetration statistics of a pack file
+add_executable(pack_audit audit.cpp)
+target_link_libraries(pack_audit pk_core)

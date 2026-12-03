@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Packing JS</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="shell">
+      <header id="toolbar">
+        <button id="toggleSidebarBtn" class="tb-btn" title="Show/hide sidebar">☰ Sidebar</button>
+        <span class="tb-sep"></span>
+        <label class="tb-select-wrap" title="Load an existing pack (.txt) or trajectory (.traj) file from the project">
+          <span class="tb-lbl">Pack / Traj</span>
+          <select id="packViewSelect" class="tb-select" disabled>
+            <option value="">(Config Preview)</option>
+          </select>
+        </label>
+        <span class="tb-sep"></span>
+        <label class="tb-check" title="Toggle container mesh visibility">
+          <input id="showContainerCb" type="checkbox" checked /> Container
+        </label>
+        <label class="tb-check" title="Toggle existing (Start Pack) items visibility">
+          <input id="showExistingCb" type="checkbox" checked /> Existing
+        </label>
+        <label class="tb-check" title="Toggle packed / loaded items visibility">
+          <input id="showPackedCb" type="checkbox" checked /> Packed
+        </label>
+        <span class="tb-sep"></span>
+        <label class="tb-check" title="Simple grid-based culling: draw only the camera's nearest cell and its 26 neighbors">
+          <input id="gridCullCb" type="checkbox" checked /> Grid Cull
+        </label>
+        <label class="tb-check" title="Mesh simplification (vertex clustering LOD) for distant meshes in the UI">
+          <input id="simplifyCb" type="checkbox" checked /> Simplify
+        </label>
+        <button id="fitViewBtn" class="tb-btn" title="Fit camera to loaded meshes">Fit View</button>
+        <span class="tb-spacer"></span>
+        <button id="runBtn" class="tb-btn primary" disabled>Run Pack</button>
+        <button id="pauseBtn" class="tb-btn" disabled>Pause</button>
+        <button id="stopBtn" class="tb-btn danger" hidden>Stop</button>
+        <button id="exportBtn" class="tb-btn" disabled title="Export current pack to out/pack_<name>.txt">Export</button>
+      </header>
+      <div id="app">
+        <aside id="panel">
+          <section>
+            <h3>Project</h3>
+            <div class="row">
+              <button id="openProjectBtn" class="primary">Open Project Folder…</button>
+              <button id="reopenProjectBtn" hidden>Reopen</button>
+              <input id="dirFallback" type="file" webkitdirectory hidden />
+            </div>
+            <div id="projectInfo" class="hint">No project folder selected.</div>
+          </section>
+
+          <section>
+            <h3>Config</h3>
+            <div class="row">
+              <select id="configSelect" disabled></select>
+              <button id="newCfgBtn" class="mini" title="New config" disabled>+ New</button>
+              <button id="dupCfgBtn" class="mini" title="Duplicate config" disabled>Dup</button>
+              <button id="saveCfgBtn" class="mini primary" title="Save config" disabled>Save</button>
+            </div>
+            <label class="field" title="Config display name (saved as configs/<name>.json)">
+              Config Name <input id="cfgName" type="text" disabled />
+            </label>
+          </section>
+
+          <section>
+            <h3>Meshes &amp; Items</h3>
+            <label class="field" title="Main container boundary mesh (from containers/) that items must stay inside">
+              Container
+              <select id="cfgContainer" disabled></select>
+            </label>
+            <div class="field-label" title="Forbidden-volume meshes (from containers/) that items must avoid">Exclusions</div>
+            <div id="cfgExclusions" class="checklist small-list" title="Forbidden-volume meshes (from containers/) that items must avoid"></div>
+            <label class="field" title="Optional existing pack.txt file to pre-populate the container before packing new items">
+              Start Pack (.txt)
+              <select id="cfgStartPack" disabled></select>
+            </label>
+            <div class="row between" title="Item meshes (from items/) to pack into the container">
+              <span class="field-label">Items (<span id="bodiesCount">0</span> selected)</span>
+              <span class="row tight">
+                <button id="bodiesAllBtn" class="mini" disabled>All</button>
+                <button id="bodiesNoneBtn" class="mini" disabled>None</button>
+              </span>
+            </div>
+            <input id="itemFilter" type="text" placeholder="Filter items…" title="Filter item list by name" disabled />
+            <div id="cfgBodies" class="checklist"></div>
+          </section>
+
+          <section class="collapsed">
+            <h3>Parameters</h3>
+            <div class="grid2">
+              <label class="field" title="Voxel grid size in cm (smaller = finer fit, slower FFT/EDT; typical 0.3–0.5)">dx (cm) <input id="cfg_dx" type="number" step="0.05" /></label>
+              <label class="field" title="Number of 3D orientations sampled per item during FFT search">rotations <input id="cfg_rotations" type="number" step="1" /></label>
+              <label class="field" title="Shrinkwrap closing radius (cm) used in search to detect enclosed pockets">hullCm <input id="cfg_hullCm" type="number" step="0.1" /></label>
+              <label class="field" title="Shrinkwrap closing radius (cm) used in PBD nudge to pull items into pockets">nudgeHullCm <input id="cfg_nudgeHullCm" type="number" step="0.1" /></label>
+              <label class="field" title="Minimum placement score required to accept a candidate (higher = stricter fit)">minGain <input id="cfg_minGain" type="number" step="0.01" /></label>
+              <label class="field" title="Penalty weight for item voxels extending outside shrinkwrap pockets during search">outsidePen <input id="cfg_outsidePenalty" type="number" step="0.01" /></label>
+              <label class="field" title="Voxel layers eroded when stamping placed items so touching items don't block neighbors">erode <input id="cfg_erode" type="number" step="1" /></label>
+              <label class="field" title="Maximum X coordinate (cm) for placing new items during search">maxX <input id="cfg_maxX" type="number" step="1" /></label>
+              <label class="field" title="Keep items from Start Pack with X < keepMaxX (skip items at or above keepMaxX)">keepMaxX <input id="cfg_keepMaxX" type="number" step="1" /></label>
+              <label class="field" title="Sub-box grid cell size (cm) for partitioning the container during FFT search">cellCm <input id="cfg_cellCm" type="number" step="1" /></label>
+              <label class="field" title="Maximum number of new items to place">maxCount <input id="cfg_maxCount" type="number" step="100" /></label>
+              <label class="field" title="Maximum search passes over dirty sub-boxes">maxPasses <input id="cfg_maxPasses" type="number" step="1" /></label>
+              <label class="field" title="Maximum translation (cm) allowed per item during PBD nudge refinement">nudgeMoveCm <input id="cfg_nudgeMoveCm" type="number" step="0.1" /></label>
+              <label class="field" title="Maximum rotation (degrees) allowed per item during PBD nudge refinement">nudgeRotDeg <input id="cfg_nudgeRotDeg" type="number" step="1" /></label>
+              <label class="field" title="Number of XPBD/PBD solver iterations per nudge refinement">nudgeSteps <input id="cfg_nudgeSteps" type="number" step="1" /></label>
+              <label class="field" title="Morphological closing layers applied when voxelizing item meshes to seal small holes">closeLayers <input id="cfg_closeLayers" type="number" step="1" /></label>
+            </div>
+            <label class="field" title="Best Fit searches all boxes and picks highest score; Greedy Left-First places the leftmost valid fit immediately">
+              Search Order
+              <select id="cfg_order" disabled>
+                <option value="best">Best Fit (Global)</option>
+                <option value="leftFirst">Greedy Left-First (First Fit)</option>
+              </select>
+            </label>
+            <label class="field" title="Best Scoring Body picks whichever item scores highest; Round-Robin cycles through selected items in turn">
+              Body Pick
+              <select id="cfg_bodyPick" disabled>
+                <option value="best">Best Scoring Body</option>
+                <option value="roundRobin">Round-Robin</option>
+              </select>
+            </label>
+            <label class="check-row" title="Run XPBD + BVH physics refinement after FFT placement to resolve overlaps and seat items into pockets"><input id="cfg_nudge" type="checkbox" /> Enable PBD Nudge</label>
+            <label class="check-row" title="When unchecked, PBD nudge pushes protruding items back inside the container boundary"><input id="cfg_nudgeIgnoreContainer" type="checkbox" /> Ignore Container in Nudge</label>
+          </section>
+
+          <section class="grow">
+            <h3>Log</h3>
+            <pre id="log"></pre>
+          </section>
+        </aside>
+        <div id="panelResizer" title="Drag to resize sidebar"></div>
+        <main id="view">
+          <div id="viewStats" class="hud-pill" hidden></div>
+          <div id="selBar" class="traj-bar" hidden>
+            <span id="selName" class="sel-name"></span>
+            <span id="trajControls" class="traj-controls" hidden>
+              <span class="tb-sep"></span>
+              <button id="trajPlayBtn" class="mini primary">Play</button>
+              <input id="trajSlider" type="range" min="0" max="0" value="0" />
+              <span id="trajStepLbl" class="traj-step">0 / 0</span>
+              <label id="trajAllWrap" class="tb-check" title="Play back all meshes with trajectories together" hidden>
+                <input id="trajAllCb" type="checkbox" /> All
+              </label>
+            </span>
+            <button id="selCloseBtn" class="mini" title="Deselect (Esc)">×</button>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
